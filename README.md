@@ -69,4 +69,4 @@ MORNING_UNTIL=2025-10-25 python -m morning.run --offline     # rehearse an old d
 * A holiday in only one state is not in the calendar, so its stations are marked.
 * The operator and the publisher have not reviewed this work.
 
-Data from [data.gov.my](https://data.gov.my), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed and summed up by me. Code under the [MIT licence](LICENSE). Built with an AI coding assistant. Power BI is a trademark of Microsoft, which has nothing to do with this project.
+Data from [data.gov.my](https://data.gov.my), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed and summed up by me. Code under the [MIT licence](LICENSE). 
