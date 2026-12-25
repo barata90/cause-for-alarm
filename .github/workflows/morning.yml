@@ -13,17 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12", cache: pip, cache-dependency-path: pyproject.toml }
       - name: Files of finished years, fetched once
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: cache
           key: open-data-${{ github.run_id }}
           restore-keys: open-data-
       - run: pip install -q -e ".[dev]"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-calc
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-calc-nogui
       - name: The morning
         run: python -m morning.run
       - name: What people will see, tested before it is published

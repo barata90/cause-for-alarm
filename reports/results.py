@@ -15,7 +15,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 from openpyxl.utils.datetime import to_excel
 
-FORMULA = re.compile(r'<c r="([A-Z]+\d+)"((?: s="\d+")?)(?: t="\w+")?><f>(.*?)</f><v>[^<]*</v></c>', re.S)
+FORMULA = re.compile(r'<c r="([A-Z]+\d+)"((?: s="\d+")?)(?: t="\w+")?><f>(.*?)</f>(?:<v>[^<]*</v>|<v ?/>)</c>', re.S)
 
 
 def cell(name: str, style: str, formula: str, value) -> str:

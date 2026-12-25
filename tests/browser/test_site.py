@@ -101,3 +101,10 @@ def test_every_page_of_the_dashboard_draws_its_charts(tab, base):
         else:
             raise AssertionError(f"page {i + 1}: {states}")
     assert not tab.problems
+
+
+def test_the_editor_opens_from_a_link(browser, base):
+    page = browser.new_page(viewport={"width": 1500, "height": 950})
+    page.goto(f"{base}/report/?edit")
+    page.get_by_text("Visualizations").first.wait_for(timeout=60000)
+    page.close()

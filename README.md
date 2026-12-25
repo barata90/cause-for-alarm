@@ -18,11 +18,11 @@
 
 ## The dashboard runs on my own Power BI
 
-[NusaBI](https://github.com/barata90/NusaBI) is a business intelligence tool that I built myself: tables, relationships, measures in a language close to DAX, 24 chart types and an editor, all in the browser. For this project I added two charts, the line map and the calendar ([source](nusabi/line-map-and-calendar.patch)).
+[NusaBI](https://github.com/barata90/NusaBI) is a business intelligence tool that I built myself: tables, relationships, measures in a language close to DAX, 24 chart types and [an editor](https://cause-for-alarm.vercel.app/report/?edit), all in the browser. For this project I added two charts, the line map and the calendar ([source](nusabi/line-map-and-calendar.patch)).
 
 The [same report as a Power BI project](powerbi) is written from the same source: seven tables, 21 measures, five pages, the same formulas letter by letter.
 
-![A page of the dashboard: every day since 2023 as a square, coloured by its distance from normal](site/public/img/nusabi-calendar.webp)
+![The editor of NusaBI with the calendar chart: every day since 2023 as a square, coloured by its distance from normal](site/public/img/nusabi-editor.webp)
 
 ## What is here
 

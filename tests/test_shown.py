@@ -61,7 +61,7 @@ def test_no_link_on_the_site_is_dead():
             if href.startswith("https://github.com/barata90/cause-for-alarm/blob/main/"):
                 assert (ROOT / href.split("/blob/main/")[1]).exists(), href
             elif href.startswith("/"):
-                path, _, anchor = href[1:].partition("#")
+                path, _, anchor = href[1:].split("?")[0].partition("#")
                 if path in ("", *PAGES[1:]):
                     assert not anchor or anchor in ids[path or "index"], href
                 else:

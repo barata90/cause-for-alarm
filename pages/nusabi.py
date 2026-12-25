@@ -22,8 +22,9 @@ def main():
 <section class="game"><div class="wrap">
 <h1 style="max-width:14ch">I built my own Power BI</h1>
 <p class="lead">It is called NusaBI. Tables, relationships, measures, filters, 24 kinds of charts and the editor around them: I designed and built it myself. Two of the charts on this dashboard I made for this project.</p>
-<div class="row"><a class="button main" href="/report">Open the live dashboard</a><a class="button" href="https://nusabi.vercel.app">Try the tool with your own file</a></div>
-<figure style="margin-top:38px"><a href="/report"><img class="shot" src="/img/nusabi-today.webp" width="1600" height="1000" alt="First page of the dashboard: four key figures, five weeks against a normal day, and the start of the line map"></a><figcaption>Five pages, 21 measures. Everything on it reacts to a click. “Open in the editor” shows how it was made.</figcaption></figure>
+<div class="row"><a class="button main" href="/report">Open the live dashboard</a><a class="button" href="/report/?edit">Open it in the editor</a></div>
+<figure style="margin-top:38px"><a href="/report/?edit"><img class="shot" src="/img/nusabi-editor.webp" width="1600" height="1000" alt="The editor of NusaBI: a calendar of four years on the canvas, the chart types and the fields on the right"></a><figcaption>The editor. Tables and measures on the right, chart types next to them, pages at the bottom. You can also drop your own CSV or Excel file on it. The file stays on your computer.</figcaption></figure>
+<figure style="margin-top:34px"><a href="/report"><img class="shot" src="/img/nusabi-today.webp" width="1600" height="1000" loading="lazy" alt="First page of the dashboard: four key figures, five weeks against a normal day, and the start of the line map"></a><figcaption>The same report for people who only read. Five pages, 21 measures, and every chart reacts to a click.</figcaption></figure>
 </div></section>
 
 <section class="pale"><div class="wrap">
