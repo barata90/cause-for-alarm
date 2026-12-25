@@ -93,5 +93,11 @@ def test_every_page_of_the_dashboard_draws_its_charts(tab, base):
     tab.wait_for_selector("[role=tab]", timeout=60000)
     for i in range(5):
         tab.locator("[role=tab]").nth(i).click()
-        tab.wait_for_function("document.querySelectorAll('[data-status]').length > 1 && [...document.querySelectorAll('[data-status]')].every(v => v.dataset.status === 'ready')", timeout=60000)
+        for _ in range(240):  # wait_for_function needs eval, and the site forbids it
+            states = tab.evaluate("[...document.querySelectorAll('[data-status]')].map(v => v.dataset.status)")
+            if len(states) > 1 and set(states) == {"ready"}:
+                break
+            tab.wait_for_timeout(250)
+        else:
+            raise AssertionError(f"page {i + 1}: {states}")
     assert not tab.problems
