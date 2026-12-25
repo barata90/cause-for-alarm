@@ -1,0 +1,57 @@
+table Services
+	lineageTag: 283cd252-76a4-53b6-a33d-8237a834aa2c
+
+	/// Boardings of a month divided by its days. One trip with a change of trains counts as two boardings.
+	measure 'Boardings a day' = DIVIDE(SUM(Services[Boardings]), MAX(Services[Days]))
+		formatString: "#,0"
+		lineageTag: 3cb934a1-0b5f-538f-af1a-000c737d590c
+
+	column Month
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 53f3e301-0324-59bf-b450-ed9508f1e725
+		summarizeBy: none
+		sourceColumn: Month
+
+	column Service
+		dataType: string
+		lineageTag: 7999f4a5-360d-5315-bcbd-14fb8360b48e
+		summarizeBy: none
+		sourceColumn: Service
+		sortByColumn: 'Service order'
+
+	column 'Kind of service'
+		dataType: string
+		lineageTag: 837cb6b5-0c9f-5fcf-b438-ee1cc0f54cd2
+		summarizeBy: none
+		sourceColumn: Kind of service
+
+	column 'Service order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 34c56d25-8a8d-58fe-88c8-1d2de699ad34
+		summarizeBy: none
+		sourceColumn: Service order
+
+	column Boardings
+		dataType: int64
+		formatString: 0
+		lineageTag: ab6f3051-8348-5734-9418-2487426067f4
+		summarizeBy: none
+		sourceColumn: Boardings
+
+	column Days
+		dataType: int64
+		formatString: 0
+		lineageTag: bf7764e8-2690-51b1-9f7b-af62afe6d653
+		summarizeBy: none
+		sourceColumn: Days
+
+	partition Services = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "services.parquet"]))
+				in
+				    Source

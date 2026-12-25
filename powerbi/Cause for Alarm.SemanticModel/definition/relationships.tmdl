@@ -1,0 +1,11 @@
+relationship b7b1ebb4-b432-59a4-acfd-39d5db9434bf
+	fromColumn: Mornings.Line
+	toColumn: Lines.Line
+
+relationship 9b21d89d-753b-585a-9432-ad3260621604
+	fromColumn: Alarms.Line
+	toColumn: Lines.Line
+
+relationship 85415f03-18d0-5154-8688-94e056cce7df
+	fromColumn: Gates.Line
+	toColumn: Lines.Line

@@ -1,0 +1,11 @@
+cache
+node_modules
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+site/public/duckdb
+tests/tmdl/bin
+tests/tmdl/obj
+.vercel
+*.egg-info

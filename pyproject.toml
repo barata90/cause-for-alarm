@@ -1,0 +1,24 @@
+[project]
+name = "cause-for-alarm"
+version = "1.0.0"
+description = "Every morning a number drops. Which one needs a call? A data analyst's desk on real open data."
+requires-python = ">=3.12"
+dependencies = ["duckdb", "pandas", "pyarrow", "openpyxl"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "jsonschema", "referencing"]
+pictures = ["playwright", "pillow"]
+
+[tool.setuptools]
+packages = ["morning", "nusabi", "powerbi", "reports", "pages"]
+
+[tool.ruff]
+line-length = 200
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "E731", "B023", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["data: works everything out again from the open data", "online: asks a public address"]

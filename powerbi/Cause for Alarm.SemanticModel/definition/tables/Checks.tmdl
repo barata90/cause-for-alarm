@@ -1,0 +1,45 @@
+table Checks
+	lineageTag: 8be6c694-3d18-5ead-a6dd-7ab7bf2a0bb4
+
+	measure Rows = SUM(Checks[Rows found])
+		formatString: "#,0"
+		lineageTag: f17823dd-ddb5-5e34-9367-bfd8ec57dda0
+
+	column Check
+		dataType: string
+		lineageTag: 6f5ad2cd-78fd-5dff-a810-58ab39334122
+		summarizeBy: none
+		sourceColumn: Check
+
+	column Owner
+		dataType: string
+		lineageTag: 91dd7750-d20d-59d0-9115-0596f1976913
+		summarizeBy: none
+		sourceColumn: Owner
+
+	column Result
+		dataType: string
+		lineageTag: 414bad21-35e7-5e23-85f7-ca07f5e6cc36
+		summarizeBy: none
+		sourceColumn: Result
+
+	column 'If it fails'
+		dataType: string
+		lineageTag: 2b5ba366-6c64-5a03-b67e-16e28827015a
+		summarizeBy: none
+		sourceColumn: If it fails
+
+	column 'Rows found'
+		dataType: int64
+		formatString: 0
+		lineageTag: 745dcd20-e103-59ec-ad13-dcad61a85fda
+		summarizeBy: none
+		sourceColumn: Rows found
+
+	partition Checks = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "checks.parquet"]))
+				in
+				    Source

@@ -1,0 +1,128 @@
+table Network
+	lineageTag: e1f0780c-345a-5a1c-8ede-0cb67c1cb4ad
+	dataCategory: Time
+
+	/// One trip is one person going in at one station and out at another.
+	measure Trips = SUM(Network[Trip count])
+		formatString: "#,0"
+		lineageTag: f6b97c28-726d-5c1e-97e2-bf2046a9c4a0
+
+	/// The middle of the last six days of the same kind.
+	measure Normal = SUM(Network[Normal count])
+		formatString: "#,0"
+		lineageTag: 3e3424c4-6ed9-5255-b6f2-9fc161f58a24
+
+	/// Zero means a day like the others of its kind.
+	measure 'Away from normal' = DIVIDE([Trips] - [Normal], [Normal])
+		formatString: "0.0%"
+		lineageTag: 7714d777-d609-5486-bb55-147ab9a77041
+
+	/// Average of ordinary days, Monday to Friday.
+	measure 'Trips on a working day' = CALCULATE(AVERAGE(Network[Trip count]), Network[Kind of day] = "Ordinary day", Network[Weekday number] <= 5)
+		formatString: "#,0"
+		lineageTag: 94303229-bff6-5ae2-9a2a-2e5eac60a271
+
+	/// The same dates one year before.
+	measure 'Trips a year earlier' = CALCULATE([Trips], SAMEPERIODLASTYEAR(Network[Day]))
+		formatString: "#,0"
+		lineageTag: f6c28851-8b96-56e5-97b6-00a802f10749
+
+	measure 'Growth on last year' = DIVIDE([Trips] - [Trips a year earlier], [Trips a year earlier])
+		formatString: "0.0%"
+		lineageTag: 67c0d6fe-5207-54ee-897e-f5c4b91abaf6
+
+	/// Ordinary days outside the normal range.
+	measure 'Mornings my rule rings' = SUM(Network[My ring])
+		formatString: "#,0"
+		lineageTag: 64e520d8-6667-588b-a996-140b19924eef
+
+	/// More than 10% away from the same day last week.
+	measure 'Mornings the usual rule rings' = SUM(Network[Usual ring])
+		formatString: "#,0"
+		lineageTag: c652c7f3-2f46-55c8-a9cc-c6ad7ce0ec17
+
+	column Day
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		lineageTag: 803c38d3-f509-500a-9be1-c57e9407f3df
+		summarizeBy: none
+		sourceColumn: Day
+
+	column 'Kind of day'
+		dataType: string
+		lineageTag: 0ac613ad-58ff-5bbc-a365-d3e6b751cf07
+		summarizeBy: none
+		sourceColumn: Kind of day
+		sortByColumn: 'Kind order'
+
+	column 'Name of the day'
+		dataType: string
+		lineageTag: 19f834be-a97c-531e-ab52-fa34793f6a35
+		summarizeBy: none
+		sourceColumn: Name of the day
+
+	column Weekday
+		dataType: string
+		lineageTag: 2cea9e5f-d487-596c-9c58-c241756a8751
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday number'
+
+	column 'Weekday number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 526ccef3-7a68-508d-98b5-b9ef991a1f85
+		summarizeBy: none
+		sourceColumn: Weekday number
+
+	column Year
+		dataType: string
+		lineageTag: 3cfafcf0-2d4d-5263-8665-5d3a0c31f295
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Trip count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5b5e7a20-1735-599b-a2bd-0c5fa0c191b3
+		summarizeBy: none
+		sourceColumn: Trip count
+
+	column 'Normal count'
+		dataType: int64
+		formatString: 0
+		lineageTag: e105a29e-678d-5e31-8596-eeb44b058aee
+		summarizeBy: none
+		sourceColumn: Normal count
+
+	column 'My ring'
+		dataType: int64
+		formatString: 0
+		lineageTag: eff8f8df-34e0-550b-bd9b-a996f3cab731
+		summarizeBy: none
+		sourceColumn: My ring
+
+	column 'Usual ring'
+		dataType: int64
+		formatString: 0
+		lineageTag: df8ba8b2-436f-5a95-b8d4-d43b34e0a9af
+		summarizeBy: none
+		sourceColumn: Usual ring
+
+	column 'Kind order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ea4d1866-357c-5d21-8e90-ec7d2e0c096f
+		summarizeBy: none
+		sourceColumn: Kind order
+
+	partition Network = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "network.parquet"]))
+				in
+				    Source

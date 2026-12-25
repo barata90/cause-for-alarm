@@ -1,0 +1,97 @@
+"""Opens the site as a visitor would, on a desk and on a phone. SITE=https://… tests a public address instead of the local files."""
+
+import functools
+import http.server
+import os
+import shutil
+import threading
+from pathlib import Path
+
+import pytest
+
+sync = pytest.importorskip("playwright.sync_api")
+PUBLIC = Path(__file__).resolve().parents[2] / "site" / "public"
+PAGES = ["", "today", "requests", "checks", "nusabi", "skills"]
+SIZES = {"desk": (1400, 900), "phone": (390, 844)}
+
+
+class Clean(http.server.SimpleHTTPRequestHandler):
+    """Addresses without .html, as on the public site."""
+
+    def translate_path(self, path):
+        full = super().translate_path(path)
+        return full + ".html" if not os.path.exists(full) and os.path.exists(full + ".html") else full
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture(scope="session")
+def base():
+    if os.environ.get("SITE"):
+        yield os.environ["SITE"].rstrip("/")
+        return
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Clean, directory=str(PUBLIC)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def browser():
+    chrome = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
+    if not chrome:
+        pytest.skip("Chrome is needed")
+    with sync.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+        yield b
+        b.close()
+
+
+@pytest.fixture(params=SIZES)
+def tab(request, browser):
+    w, h = SIZES[request.param]
+    page = browser.new_page(viewport={"width": w, "height": h})
+    page.problems = []
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.on("console", lambda m: page.problems.append(m.text) if m.type == "error" else None)
+    yield page
+    page.close()
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_a_page_opens_without_errors_and_never_scrolls_sideways(tab, base, path):
+    assert tab.goto(f"{base}/{path}").status == 200
+    tab.wait_for_load_state("networkidle")
+    assert tab.locator("h1").count() == 1
+    assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not tab.problems
+
+
+def test_the_game_can_be_won(tab, base):
+    tab.goto(base)
+    for answer in ("check", "leave", "call", "leave", "check", "call"):
+        now = tab.locator(".round:not([hidden])")
+        now.locator(f"[data-choice={answer}]").click()
+        assert now.locator(".you").inner_text() == "That was your answer too."
+        now.locator(".next").click()
+    assert tab.locator(".result").inner_text() == "Six of six."
+    tab.locator(".again").click()
+    assert tab.locator(".round:not([hidden]) h1").is_visible() and tab.locator(".trip .right").count() == 0
+
+
+def test_a_wrong_answer_is_told_kindly_and_counted(tab, base):
+    tab.goto(base)
+    for _ in range(6):
+        tab.locator(".round:not([hidden]) [data-choice=call]").click()
+        tab.locator(".round:not([hidden]) .next").click()
+    assert tab.locator(".result").inner_text() == "You got 2 of 6."
+
+
+def test_every_page_of_the_dashboard_draws_its_charts(tab, base):
+    tab.goto(f"{base}/report/")
+    tab.wait_for_selector("[role=tab]", timeout=60000)
+    for i in range(5):
+        tab.locator("[role=tab]").nth(i).click()
+        tab.wait_for_function("document.querySelectorAll('[data-status]').length > 1 && [...document.querySelectorAll('[data-status]')].every(v => v.dataset.status === 'ready')", timeout=60000)
+    assert not tab.problems

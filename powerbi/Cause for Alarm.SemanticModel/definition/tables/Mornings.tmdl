@@ -1,0 +1,109 @@
+table Mornings
+	lineageTag: d7aa7d15-e3ed-537c-9078-6787489048e4
+
+	measure 'People in' = SUM(Mornings[In count])
+		formatString: "#,0"
+		lineageTag: 14f7ec35-974f-5138-af1e-3e60cf9c3270
+
+	measure 'People out' = SUM(Mornings[Out count])
+		formatString: "#,0"
+		lineageTag: ea69609f-6286-50d1-bceb-12647b1c0c64
+
+	/// Half of the people of a normal day, because one half goes in and the other half comes out.
+	measure 'Half a normal day' = SUM(Mornings[Half normal count])
+		formatString: "#,0"
+		lineageTag: 8aee7ae7-6cc9-5e71-8cb8-53dd9cd5ab07
+
+	/// Stations far from their own normal.
+	measure 'Stations to look at' = CALCULATE(COUNTROWS(Mornings), Mornings[Status] <> "As usual", Mornings[Status] <> "As usual, exits never counted")
+		formatString: "#,0"
+		lineageTag: 3d265d81-4721-584f-907b-34210a96a201
+
+	measure 'Against normal' = DIVIDE(SUM(Mornings[People count]) - SUM(Mornings[Normal people count]), SUM(Mornings[Normal people count]))
+		formatString: "0%"
+		lineageTag: 22efafd7-8cb2-5566-942c-599254a76710
+
+	column Morning
+		dataType: string
+		lineageTag: c893d6b9-e3f5-53a7-99a4-04d463077a39
+		summarizeBy: none
+		sourceColumn: Morning
+		sortByColumn: 'Morning order'
+
+	column Station
+		dataType: string
+		lineageTag: 637fee94-d8a8-5db6-9d58-8ccbcb505410
+		summarizeBy: none
+		sourceColumn: Station
+
+	column Line
+		dataType: string
+		lineageTag: 960adf3a-c6db-502a-a8bb-a2e6d573daa5
+		summarizeBy: none
+		sourceColumn: Line
+
+	column Status
+		dataType: string
+		lineageTag: 6b9eaddd-be08-51b8-ac1e-56118e56054f
+		summarizeBy: none
+		sourceColumn: Status
+		sortByColumn: 'Status order'
+
+	column 'In count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 751ec9a5-7ec0-5c8c-a6a6-47be9909a895
+		summarizeBy: none
+		sourceColumn: In count
+
+	column 'Out count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 16511b71-8e5d-51fe-affd-94321dc1d730
+		summarizeBy: none
+		sourceColumn: Out count
+
+	column 'Half normal count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 681fff90-1df8-567e-9b7f-4b493843520b
+		summarizeBy: none
+		sourceColumn: Half normal count
+
+	column 'People count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 87d84209-ad6f-57e0-a6f9-d15de1382838
+		summarizeBy: none
+		sourceColumn: People count
+
+	column 'Normal people count'
+		dataType: int64
+		formatString: 0
+		lineageTag: a0cc90d1-5349-57fc-90a7-ba95dc10b544
+		summarizeBy: none
+		sourceColumn: Normal people count
+
+	column 'Morning order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0fa9f57b-76ec-5516-bd85-8d5dd9a3e0e1
+		summarizeBy: none
+		sourceColumn: Morning order
+
+	column 'Status order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4eef50a1-7ed5-5969-b5bb-5ba073500949
+		summarizeBy: none
+		sourceColumn: Status order
+
+	partition Mornings = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "mornings.parquet"]))
+				in
+				    Source

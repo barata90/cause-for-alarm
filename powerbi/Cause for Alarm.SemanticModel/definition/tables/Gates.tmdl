@@ -1,0 +1,55 @@
+table Gates
+	lineageTag: 08b41e08-c494-53d2-8593-0cca92f2648f
+
+	measure 'Went in' = SUM(Gates[In count])
+		formatString: "#,0"
+		lineageTag: b558b841-bea3-53c4-89b5-54a7bd31e4d4
+
+	measure 'Came out' = SUM(Gates[Out count])
+		formatString: "#,0"
+		lineageTag: 9661a12e-4467-5954-b9c8-a34912fac071
+
+	/// Close to 100 when the gates are healthy.
+	measure 'Came out, for every 100 that went in' = DIVIDE(100 * [Came out], [Went in])
+		formatString: "#,0"
+		lineageTag: 986ae3b7-f325-5725-b01c-eaca445e4501
+
+	column Year
+		dataType: string
+		lineageTag: 6bc90e25-edee-58a1-acfc-4e56f018603a
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Line
+		dataType: string
+		lineageTag: 0ac2c275-3177-55e4-a383-7997be33c5df
+		summarizeBy: none
+		sourceColumn: Line
+
+	column Station
+		dataType: string
+		lineageTag: 1917e20b-9372-54d0-9aee-05f4f68597f1
+		summarizeBy: none
+		sourceColumn: Station
+
+	column 'In count'
+		dataType: int64
+		formatString: 0
+		lineageTag: eaf7fe21-9c44-5c46-8532-5814fd1be5d2
+		summarizeBy: none
+		sourceColumn: In count
+
+	column 'Out count'
+		dataType: int64
+		formatString: 0
+		lineageTag: 8ccdd224-f6ce-51a9-ad47-68137011fa1f
+		summarizeBy: none
+		sourceColumn: Out count
+
+	partition Gates = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "gates.parquet"]))
+				in
+				    Source

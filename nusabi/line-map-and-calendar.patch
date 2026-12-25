@@ -1,0 +1,831 @@
+diff --git a/docs/DECISIONS.md b/docs/DECISIONS.md
+index ec78216..dc5fcec 100644
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -652,3 +652,11 @@ Laporan yang sudah jadi perlu dibaca orang yang tidak mengenal NusaBI. Bila `pub
+ Format laporan naik ke versi 12 dengan tiga visual. **Teks** untuk kepala dan paragraf. **Linimasa** untuk hal yang punya tanggal mulai dan selesai, mis. kampanye, dengan garis hari ini. **Perubahan** untuk pasangan nilai lama dan baru, ditulis seperti koreksi naskah. Garis mendapat opsi bertangga dan nama di ujung garis, visual mendapat subjudul, dan ada palet `cetak` tanpa merah karena merah di visual Perubahan berarti berubah.
+ 
+ Aplikasi dapat dirakit untuk subfolder situs lain (`NUSABI_BASE`) dan memakai berkas mesin yang sudah ada di situs itu (`VITE_DUCKDB_URL`).
++
++## 89. Peta jalur dan Kalender
++
++Dua bentuk data yang sering dipakai belum punya visual yang pas. Yang pertama adalah titik yang berurutan: stasiun di satu jalur, langkah pesanan, tahap penjualan. **Peta jalur** (`LinesVisual.tsx`, `linesData.ts`) menggambar setiap jalur sebagai garis dengan pemberhentiannya. Batang ke atas adalah nilai pertama (masuk), batang ke bawah nilai kedua (keluar), garis pendek hitam nilai pembanding. Kolom status menandai pemberhentian yang perlu dilihat dengan merah. Nama ditulis hanya untuk ujung jalur dan pemberhentian yang ditandai, agar jalur dengan 37 stasiun tetap terbaca.
++
++Yang kedua adalah satu nilai per hari selama beberapa tahun. **Kalender** (`CalendarVisual.tsx`, `calendarData.ts`) menggambar satu kotak per hari dengan warna dua arah dari nol, dan titik untuk hari yang diberi nama, mis. hari libur. Batas warnanya mengikuti sebaran nilai, jadi satu hari ekstrem tidak membuat hari lain pucat.
++
++Format laporan naik ke versi 13. Garis dengan lebih dari 30 titik tidak lagi memakai penanda titik. Ada palet `jalur`, dan huruf di dalam grafik dapat mengikuti halaman (`--chart-font`). Di mode baca, slicer *dropdown* diberi ruang untuk tombol hapus pilihan.
+diff --git a/src/i18n/en.ts b/src/i18n/en.ts
+index 2abfa81..54c3693 100644
+--- a/src/i18n/en.ts
++++ b/src/i18n/en.ts
+@@ -1286,6 +1286,19 @@ export const en: Dictionary = {
+   'changes.before': 'Before',
+   'changes.after': 'After',
+   'changes.weight': 'Weight {n} of 5',
++  'vt.lines': 'Line map',
++  'vt.calendar': 'Calendar',
++  'well.stop': 'Stop',
++  'well.line': 'Line',
++  'well.status': 'Status (the first value means normal)',
++  'well.kind': 'Kind of day (the first value means ordinary)',
++  'well.above': 'Above the line',
++  'well.below': 'Below the line',
++  'well.normal': 'Normal value',
++  'lines.marked': 'needs a look',
++  'lines.count': '{n} stops',
++  'calendar.special': 'not an ordinary day',
++  'palette.jalur': 'Lines',
+   'palette.cetak': 'Proof',
+   'text.heading': 'Heading',
+   'text.body': 'Body',
+diff --git a/src/i18n/id.ts b/src/i18n/id.ts
+index cd0f135..6b2140d 100644
+--- a/src/i18n/id.ts
++++ b/src/i18n/id.ts
+@@ -1285,6 +1285,19 @@ export const id = {
+   'changes.before': 'Sebelum',
+   'changes.after': 'Sesudah',
+   'changes.weight': 'Bobot {n} dari 5',
++  'vt.lines': 'Peta jalur',
++  'vt.calendar': 'Kalender',
++  'well.stop': 'Titik',
++  'well.line': 'Jalur',
++  'well.status': 'Status (nilai pertama berarti wajar)',
++  'well.kind': 'Jenis hari (nilai pertama berarti hari biasa)',
++  'well.above': 'Di atas garis',
++  'well.below': 'Di bawah garis',
++  'well.normal': 'Nilai wajar',
++  'lines.marked': 'perlu dilihat',
++  'lines.count': '{n} titik',
++  'calendar.special': 'bukan hari biasa',
++  'palette.jalur': 'Jalur',
+   'palette.cetak': 'Cetak',
+   'text.heading': 'Kepala',
+   'text.body': 'Isi',
+diff --git a/src/report/migrate.test.ts b/src/report/migrate.test.ts
+index 9271037..1a7f55d 100644
+--- a/src/report/migrate.test.ts
++++ b/src/report/migrate.test.ts
+@@ -530,7 +530,7 @@ describe('migrasi berkas .nusabi.json', () => {
+     expect(v9.version).toBe(9);
+     const report = parseReportText(FASE3A);
+     expect(report.version).toBe(LATEST_REPORT_VERSION);
+-    expect(LATEST_REPORT_VERSION).toBe(12);
++    expect(LATEST_REPORT_VERSION).toBe(13);
+     expect(report.model).toEqual(v9.model);
+     expect(report.report).toEqual(v9.report);
+     const visuals = report.report.pages.flatMap((p) => p.visuals);
+diff --git a/src/report/migrate.ts b/src/report/migrate.ts
+index 816a65b..4d035b1 100644
+--- a/src/report/migrate.ts
++++ b/src/report/migrate.ts
+@@ -47,8 +47,10 @@
+  *   `end`, `before`, `after`, `when`; opsi `subtitle`, `step`, `endLabels`, `today`; palet `cetak`.
+  *   Semua bagian baru opsional, sehingga migrasi v10 → v12 tidak mengubah isi berkas; aplikasi versi
+  *   10 menolak berkas v12 karena tidak mengenal visual baru.
++ * - 13: visual `lines` (Peta jalur) dan `calendar` (Kalender), serta palet `jalur`. Sumurnya memakai
++ *   nama yang sudah ada, sehingga migrasi v12 → v13 tidak mengubah isi berkas.
+  */
+-export const LATEST_REPORT_VERSION = 12;
++export const LATEST_REPORT_VERSION = 13;
+ 
+ type Obj = Record<string, unknown>;
+ 
+diff --git a/src/report/types.ts b/src/report/types.ts
+index 7577d45..d8f83a2 100644
+--- a/src/report/types.ts
++++ b/src/report/types.ts
+@@ -24,7 +24,9 @@ export type VisualType =
+   | 'insight'
+   | 'text'
+   | 'timeline'
+-  | 'changes';
++  | 'changes'
++  | 'lines'
++  | 'calendar';
+ 
+ export type WellId =
+   | 'values'
+@@ -391,7 +393,7 @@ export interface Page {
+   filters?: FilterCard[];
+ }
+ 
+-export type PaletteId = 'standar' | 'laut' | 'senja' | 'hutan' | 'cetak';
++export type PaletteId = 'standar' | 'laut' | 'senja' | 'hutan' | 'cetak' | 'jalur';
+ 
+ export interface ThemeSettings {
+   mode: 'light' | 'dark';
+diff --git a/src/ui/common/Icon.tsx b/src/ui/common/Icon.tsx
+index 812c2bb..f886e70 100644
+--- a/src/ui/common/Icon.tsx
++++ b/src/ui/common/Icon.tsx
+@@ -71,6 +71,8 @@ const PATHS = {
+   vTreemap: 'M3 4h18v16H3zM12 4v16M12 12h9M3 14h9',
+   vText: 'M4 6h16M4 11h16M4 16h10',
+   vTimeline: 'M4 5h9M8 10h10M5 15h6M12 20h8',
++  vLines: 'M2 12h20M6 12V6M12 12V4M18 12V8M6 12v4M12 12v6M18 12v3',
++  vCalendar: 'M3 5h18v15H3zM3 10h18M8 3v4M16 3v4M7 14h.01M12 14h.01M17 14h.01M7 17h.01M12 17h.01',
+   vChanges: 'M4 7h7M4 12h7M4 17h7M14 12h6M17 9l3 3-3 3',
+   vHeatmap: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18M6 6h.01M12 12h.01M18 18h.01',
+   vMap: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+diff --git a/src/ui/reader/phone.ts b/src/ui/reader/phone.ts
+index df360ba..21d5f3d 100644
+--- a/src/ui/reader/phone.ts
++++ b/src/ui/reader/phone.ts
+@@ -6,8 +6,8 @@ export const ROW = 34;
+ /** Tinggi visual di layar ponsel (satu kolom): grafik padat diberi ruang, kartu dan slicer dibuat pendek. */
+ export function phoneHeight(v: Pick<VisualConfig, 'type' | 'layout' | 'options'>): number | undefined {
+   if (v.type === 'text') return undefined;
+-  if (v.type === 'card' || v.type === 'kpi') return 112;
+-  if (v.type === 'slicer') return v.options.slicerMode === 'dropdown' ? 78 : 220;
++  if (v.type === 'card' || v.type === 'kpi') return 92;
++  if (v.type === 'slicer') return v.options.slicerMode === 'dropdown' ? 112 : 220;
+   return Math.max(320, Math.min(560, v.layout.h * ROW));
+ }
+ 
+diff --git a/src/ui/report/VisualFrame.tsx b/src/ui/report/VisualFrame.tsx
+index e5a8c47..e92f266 100644
+--- a/src/ui/report/VisualFrame.tsx
++++ b/src/ui/report/VisualFrame.tsx
+@@ -16,6 +16,8 @@ import { MatrixVisual } from '../../visuals/MatrixVisual';
+ import { SlicerVisual } from '../../visuals/SlicerVisual';
+ import { TableVisual } from '../../visuals/TableVisual';
+ import { ChangesVisual } from '../../visuals/ChangesVisual';
++import { CalendarVisual } from '../../visuals/CalendarVisual';
++import { LinesVisual } from '../../visuals/LinesVisual';
+ import { TimelineVisual } from '../../visuals/TimelineVisual';
+ import { usePublishStore } from '../../app/publish';
+ 
+@@ -496,6 +498,12 @@ function VisualContent({
+       case 'changes':
+         body = <ChangesVisual {...props} />;
+         break;
++      case 'lines':
++        body = <LinesVisual {...props} />;
++        break;
++      case 'calendar':
++        body = <CalendarVisual {...props} />;
++        break;
+       case 'matrix':
+         body = <MatrixVisual {...props} />;
+         break;
+diff --git a/src/ui/report/VisualizationsPane.tsx b/src/ui/report/VisualizationsPane.tsx
+index 325918a..f4f4806 100644
+--- a/src/ui/report/VisualizationsPane.tsx
++++ b/src/ui/report/VisualizationsPane.tsx
+@@ -61,6 +61,8 @@ export const VISUAL_ICON: Record<VisualType, IconName> = {
+   text: 'vText',
+   timeline: 'vTimeline',
+   changes: 'vChanges',
++  lines: 'vLines',
++  calendar: 'vCalendar',
+ };
+ 
+ export function VisualizationsPane() {
+diff --git a/src/visuals/CalendarVisual.tsx b/src/visuals/CalendarVisual.tsx
+new file mode 100644
+index 0000000..c2d0cbc
+--- /dev/null
++++ b/src/visuals/CalendarVisual.tsx
+@@ -0,0 +1,100 @@
++import { useEffect, useMemo, useRef, useState } from 'react';
++import type { Scalar } from '../model/filters';
++import { calendarYears, type Day } from './calendarData';
++import { selectionKey, type VisualBodyProps } from './common';
++import { scaleColor, scaleGradientCss } from './colorScale';
++import { dayText } from './rowReader';
++
++/**
++ * Kalender: satu kotak per hari, satu baris per tahun, Senin di atas. Warna memuat ukuran, dan titik kecil
++ * menandai hari yang jenisnya bukan jenis pertama (mis. hari libur), sehingga pola dan pengecualiannya
++ * terlihat sekaligus.
++ */
++export function CalendarVisual({ visual, queries, results, env, selectedKeys, onPoint }: VisualBodyProps) {
++  const box = useRef<HTMLDivElement>(null);
++  const [width, setWidth] = useState(0);
++  const [tip, setTip] = useState<{ day: Day; x: number; y: number } | null>(null);
++  useEffect(() => {
++    const el = box.current;
++    if (!el) return;
++    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
++    ro.observe(el);
++    setWidth(el.clientWidth);
++    return () => ro.disconnect();
++  }, []);
++  const { years, domain, calm } = useMemo(() => calendarYears(queries, results, env, visual.options.colorScale === 'diverging'), [queries, results, env, visual.options.colorScale]);
++  const scale = visual.options.colorScale ?? 'diverging';
++  const measure = queries.fields.values![0]!;
++  const label = 40;
++  const cell = Math.max(9, Math.min(22, (width - label - 16) / 54));
++  const gap = cell > 13 ? 3 : 2;
++  const active = selectedKeys && selectedKeys.size > 0 ? selectedKeys : null;
++  const month = (m: number) => new Intl.DateTimeFormat(env.locale, { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2024, m, 1));
++
++  return (
++    <div className="flex h-full flex-col" role="group" aria-label={visual.title ?? env.t('vt.calendar')} data-chart-ready={width > 0 ? 'true' : undefined}>
++      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 px-3 pb-2 text-xs text-[var(--text-secondary)]">
++        {domain && (
++          <span className="flex items-center gap-2">
++            {env.valueText(measure, domain.min)}
++            <span aria-hidden="true" className="inline-block h-2.5 w-28 rounded-[3px]" style={{ background: scaleGradientCss(scale, env.mode) }} />
++            {env.valueText(measure, domain.max)}
++          </span>
++        )}
++        {calm !== null && (
++          <span className="flex items-center gap-1.5">
++            <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--text-primary)]" />
++            {env.t('calendar.special')}
++          </span>
++        )}
++      </div>
++      <div ref={box} className="relative min-h-0 flex-1 overflow-auto px-3" onMouseLeave={() => setTip(null)}>
++        {width > 0 &&
++          years.map(({ year, days }) => (
++            <section key={year} className="relative mb-3" style={{ height: cell * 7 + 18, width: label + cell * 54 }}>
++              <h4 className="absolute top-[16px] left-0 text-[13px] font-semibold text-[var(--text-primary)]">{year}</h4>
++              {days
++                .filter((d) => d.date.getUTCDate() === 1)
++                .map((d) => (
++                  <span key={d.key} aria-hidden="true" className="absolute top-0 text-[11px] leading-none text-[var(--text-muted)]" style={{ left: label + d.week * cell }}>
++                    {month(d.date.getUTCMonth())}
++                  </span>
++                ))}
++              {days.map((d) => {
++                const dim = active && !active.has(selectionKey([d.value]));
++                const paint = d.measure === null || !domain ? null : scaleColor(Math.max(domain.min, Math.min(domain.max, d.measure)), domain, scale, env.mode);
++                const x = label + d.week * cell;
++                const y = 15 + d.weekday * cell;
++                return (
++                  <button
++                    key={d.key}
++                    type="button"
++                    tabIndex={-1}
++                    className="absolute rounded-[2px] hover:outline-2 hover:outline-[var(--text-primary)]"
++                    style={{ left: x, top: y, width: cell - gap, height: cell - gap, backgroundColor: paint?.fill ?? 'transparent', border: paint ? undefined : '1px solid var(--border-strong)', opacity: dim ? 0.25 : 1 }}
++                    onClick={(e) => onPoint([{ field: queries.fields.when![0]!, value: d.value as Scalar }], e.ctrlKey || e.metaKey)}
++                    onMouseEnter={() => setTip({ day: d, x, y })}
++                    aria-label={`${dayText(d.day, env.locale)}, ${env.valueText(measure, d.measure)}`}
++                  >
++                    {calm !== null && d.kind !== calm && <span aria-hidden="true" className="absolute top-1/2 left-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ backgroundColor: paint?.ink ?? 'var(--text-primary)' }} />}
++                  </button>
++                );
++              })}
++              {tip && tip.day.date.getUTCFullYear() === year && (
++                <div className="pointer-events-none absolute z-30 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs shadow-lg" style={{ left: Math.max(0, Math.min(tip.x + 18, label + cell * 54 - 212)), top: tip.y + 18 }}>
++                  <p className="font-semibold text-[var(--text-primary)]">{dayText(tip.day.day, env.locale)}</p>
++                  {tip.day.kind && <p className="text-[var(--text-secondary)]">{tip.day.kind}</p>}
++                  {[measure, ...(queries.fields.tooltips ?? [])].map((f, i) => (
++                    <p key={i} className="mt-0.5 flex justify-between gap-3 text-[var(--text-secondary)]">
++                      <span>{env.fieldLabel(f)}</span>
++                      <span className="font-semibold tabular-nums text-[var(--text-primary)]">{env.valueText(f, (i ? tip.day.tips[i - 1] : tip.day.measure) ?? null)}</span>
++                    </p>
++                  ))}
++                </div>
++              )}
++            </section>
++          ))}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/visuals/CartesianVisual.tsx b/src/visuals/CartesianVisual.tsx
+index ef715ac..ff083ea 100644
+--- a/src/visuals/CartesianVisual.tsx
++++ b/src/visuals/CartesianVisual.tsx
+@@ -149,7 +149,7 @@ export function CartesianVisual({ visual, queries, results, env, selectedKeys, o
+     const monthly = isLine && axis.dataType === 'date' && categories.length > 2 && categories.every((c) => /^\d{4}-\d{2}-01/.test(String(c)));
+     const month = new Intl.DateTimeFormat(env.locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+     const catLabels = [...categories, ...(fcActive ? forecast!.futureKeys : [])].map((c) => (monthly && /^\d{4}-\d{2}-01/.test(String(c)) ? month.format(new Date(`${String(c).slice(0, 10)}T00:00:00Z`)) : env.keyText(axis, c)));
+-    const manyPoints = categories.length > 60;
++    const manyPoints = categories.length > 30;
+     const selection = selectedKeys;
+     const isSelected = (ci: number, s: SeriesData) => {
+       if (!selection || selection.size === 0) return true;
+diff --git a/src/visuals/LinesVisual.tsx b/src/visuals/LinesVisual.tsx
+new file mode 100644
+index 0000000..8d35e91
+--- /dev/null
++++ b/src/visuals/LinesVisual.tsx
+@@ -0,0 +1,155 @@
++import { useEffect, useMemo, useRef, useState } from 'react';
++import type { Scalar } from '../model/filters';
++import { selectionKey, type VisualBodyProps } from './common';
++import { isMarked, lineRows, namedStops, type Stop } from './linesData';
++
++const TOP = 64;
++const BOTTOM = 52;
++const NAME = 78;
++const MIN_STEP = 17;
++/** Ruang di kanan untuk nama titik terakhir. */
++const TAIL = 54;
++
++/**
++ * Peta jalur: setiap jalur menjadi satu garis lurus dengan titik-titik berurutan (stasiun, gerai di satu
++ * rute, tahap proses). Batang ke atas dan ke bawah memuat dua ukuran yang seharusnya seimbang, mis. orang
++ * masuk dan keluar, dan garis pendek menandai nilai yang wajar. Titik yang statusnya bukan status pertama
++ * ditandai dan namanya selalu ditulis; nama titik lain muncul saat disentuh.
++ */
++export function LinesVisual({ visual, queries, results, env, selectedKeys, onPoint }: VisualBodyProps) {
++  const box = useRef<HTMLDivElement>(null);
++  const [width, setWidth] = useState(0);
++  const [tip, setTip] = useState<{ stop: Stop; line: string; x: number; y: number } | null>(null);
++  useEffect(() => {
++    const el = box.current;
++    if (!el) return;
++    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
++    ro.observe(el);
++    setWidth(el.clientWidth);
++    return () => ro.disconnect();
++  }, []);
++
++  // Semua jalur satu warna: namanya sudah tertulis, dan merah disisakan untuk yang perlu dilihat.
++  const color = env.palette[0]!;
++  const { lines, max, calm } = useMemo(() => lineRows(queries, results, env), [queries, results, env]);
++  const [above, below, normal] = [queries.fields.values![0]!, queries.fields.y?.[0], queries.fields.target?.[0]];
++  const longest = Math.max(1, ...lines.map((l) => l.stops.length));
++  const step = Math.max(MIN_STEP, Math.min(78, (width - 24 - TAIL) / longest));
++  const inner = Math.max(width, step * longest + 24 + TAIL);
++  const bar = Math.max(6, Math.min(20, step * 0.52));
++  const up = (v: number | null) => (v === null || v <= 0 ? 0 : Math.max(2, (v / max) * TOP));
++  const down = (v: number | null) => (v === null || v <= 0 ? 0 : Math.max(2, (v / max) * BOTTOM));
++  const active = selectedKeys && selectedKeys.size > 0 ? selectedKeys : null;
++  const text = (f: typeof above, v: Scalar) => env.valueText(f, v);
++
++  return (
++    <div className="flex h-full flex-col" role="group" aria-label={visual.title ?? env.t('vt.lines')} data-chart-ready={width > 0 ? 'true' : undefined}>
++      <p className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 px-3 pb-2 text-xs text-[var(--text-secondary)]">
++        <span>
++          <span aria-hidden="true">▲ </span>
++          {env.fieldLabel(above)}
++        </span>
++        {below && (
++          <span>
++            <span aria-hidden="true">▼ </span>
++            {env.fieldLabel(below)}
++          </span>
++        )}
++        {normal && (
++          <span className="flex items-center gap-1.5">
++            <span aria-hidden="true" className="inline-block h-0.5 w-4 bg-[var(--text-primary)]" />
++            {env.fieldLabel(normal)}
++          </span>
++        )}
++        {queries.fields.legend && (
++          <span className="flex items-center gap-1.5">
++            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--mark,#d7301f)]" />
++            {env.t('lines.marked')}
++          </span>
++        )}
++      </p>
++      <div ref={box} className="relative min-h-0 flex-1 overflow-auto" onMouseLeave={() => setTip(null)}>
++        {lines.map((line) => {
++          const names = namedStops(line.stops, calm, step);
++          // Tinggi baris mengikuti batang tertingginya, sehingga jalur yang sepi tidak menyisakan ruang kosong.
++          const UP = Math.max(14, ...line.stops.map((s) => Math.max(up(s.above), up(s.normal)))) + 6;
++          const height = UP + 8 + Math.max(16, ...line.stops.map((s) => down(s.below)));
++          return (
++            <section key={line.name} className="relative" style={{ width: inner }}>
++              <h4 className="sticky left-0 w-fit px-3 pt-2 pb-1 text-[15px] font-semibold text-[var(--text-primary)]">
++                {line.name}
++                <span className="ml-2 font-normal text-[var(--text-muted)]">{env.t('lines.count', { n: line.stops.length })}</span>
++              </h4>
++              <div className="relative" style={{ height: height + (names.size ? NAME : 10) }}>
++                <span aria-hidden="true" className="absolute h-[5px] rounded-full" style={{ left: 12 + step / 2, width: step * (line.stops.length - 1), top: UP + 1, backgroundColor: color }} />
++                {line.stops.map((s, i) => {
++                  const marked = isMarked(s.status, calm);
++                  const dim = active && !active.has(selectionKey([s.value]));
++                  const mid = 12 + step * (i + 0.5);
++                  return (
++                    <button
++                      key={s.key}
++                      type="button"
++                      className="group/stop absolute top-0"
++                      style={{ left: mid - step / 2, width: step, height, opacity: dim ? 0.25 : 1 }}
++                      onClick={(e) => onPoint([{ field: queries.fields.details![0]!, value: s.value }], e.ctrlKey || e.metaKey)}
++                      onMouseEnter={() => setTip({ stop: s, line: line.name, x: mid, y: 0 })}
++                      onFocus={() => setTip({ stop: s, line: line.name, x: mid, y: 0 })}
++                      onBlur={() => setTip(null)}
++                      aria-label={`${s.label}, ${env.fieldLabel(above)} ${text(above, s.above)}${below ? `, ${env.fieldLabel(below)} ${text(below, s.below)}` : ''}${marked ? `, ${s.status}` : ''}`}
++                    >
++                      <span aria-hidden="true" className="absolute rounded-t-[3px] group-hover/stop:brightness-90" style={{ left: (step - bar) / 2, width: bar, height: up(s.above), bottom: height - UP, backgroundColor: color, opacity: marked ? 1 : 0.55 }} />
++                      {below && <span aria-hidden="true" className="absolute rounded-b-[3px]" style={{ left: (step - bar) / 2, width: bar, height: down(s.below), top: UP + 7, backgroundColor: color, opacity: marked ? 0.75 : 0.32 }} />}
++                      {normal && s.normal !== null && <span aria-hidden="true" className="absolute h-0.5 bg-[var(--text-primary)]" style={{ left: (step - bar) / 2 - 2, width: bar + 4, bottom: height - UP + up(s.normal) }} />}
++                      <span
++                        aria-hidden="true"
++                        className="absolute rounded-full border-2 bg-[var(--surface)]"
++                        style={{ left: step / 2 - (marked ? 8 : 5), top: UP + 3.5 - (marked ? 8 : 5), width: marked ? 16 : 10, height: marked ? 16 : 10, borderColor: marked ? 'var(--mark,#d7301f)' : color, borderWidth: marked ? 4 : 2 }}
++                      />
++                      {marked && below && !s.below && !!s.above && <span aria-hidden="true" className="absolute text-[13px] leading-none font-bold text-[var(--mark,#d7301f)]" style={{ left: step / 2 - 4, top: UP + 18 }}>0</span>}
++                    </button>
++                  );
++                })}
++                {line.stops.map((s, i) =>
++                  names.has(i) ? (
++                    <span
++                      key={`n${s.key}`}
++                      aria-hidden="true"
++                      className={`pointer-events-none absolute origin-top-left rotate-[32deg] text-[12.5px] whitespace-nowrap ${isMarked(s.status, calm) ? 'font-semibold text-[var(--mark,#d7301f)]' : 'text-[var(--text-secondary)]'}`}
++                      style={{ left: 12 + step * (i + 0.5) - 2, top: height }}
++                    >
++                      {s.short}
++                    </span>
++                  ) : null,
++                )}
++                {tip && tip.line === line.name && (
++                  <div
++                    className="pointer-events-none absolute z-30 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs shadow-lg"
++                    style={{ left: Math.max(4, Math.min(tip.x - 112, inner - 232)), top: height + 4 }}
++                  >
++                    <p className="font-semibold text-[var(--text-primary)]">{tip.stop.label}</p>
++                    {(
++                      [
++                        [above, tip.stop.above],
++                        [below, tip.stop.below],
++                        [normal, tip.stop.normal],
++                      ] as const
++                    ).map(([f, v], k) =>
++                      f ? (
++                        <p key={k} className="mt-0.5 flex justify-between gap-3 text-[var(--text-secondary)]">
++                          <span>{env.fieldLabel(f)}</span>
++                          <span className="font-semibold tabular-nums text-[var(--text-primary)]">{text(f, v)}</span>
++                        </p>
++                      ) : null,
++                    )}
++                    {tip.stop.status && <p className="mt-1 text-[var(--text-secondary)]">{tip.stop.status}</p>}
++                  </div>
++                )}
++              </div>
++            </section>
++          );
++        })}
++      </div>
++    </div>
++  );
++}
+diff --git a/src/visuals/calendarData.ts b/src/visuals/calendarData.ts
+new file mode 100644
+index 0000000..7faa1ce
+--- /dev/null
++++ b/src/visuals/calendarData.ts
+@@ -0,0 +1,61 @@
++import type { QueryResult } from '../engine/result';
++import type { Scalar } from '../model/filters';
++import type { ChartEnv } from './chartEnv';
++import { selectionKey } from './common';
++import type { ScaleDomain } from './colorScale';
++import { keyComparator, type VisualQueries } from './query';
++import { toDay } from './rowReader';
++
++export interface Day {
++  key: string;
++  value: Scalar;
++  day: number;
++  date: Date;
++  /** 0 = Senin. */
++  weekday: number;
++  /** Kolom minggu di dalam tahun. */
++  week: number;
++  measure: number | null;
++  kind: string;
++  tips: Scalar[];
++}
++
++/** Batas warna: persentil ke-2 dan ke-98 supaya satu hari luar biasa tidak memudarkan hari lain. */
++export function robustDomain(values: number[], diverging: boolean): ScaleDomain | null {
++  if (!values.length) return null;
++  const s = [...values].sort((a, b) => a - b);
++  const at = (p: number) => s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]!;
++  const [lo, hi] = [at(0.02), at(0.98)];
++  if (!diverging) return { min: lo, max: hi, mid: (lo + hi) / 2 };
++  const edge = Math.max(Math.abs(lo), Math.abs(hi));
++  return { min: -edge, max: edge, mid: 0 };
++}
++
++export function calendarYears(queries: Pick<VisualQueries, 'fields'>, results: Record<string, QueryResult>, env: Pick<ChartEnv, 'keyText'>, diverging: boolean): { years: Array<{ year: number; days: Day[] }>; domain: ScaleDomain | null; calm: string | null } {
++  const legend = queries.fields.legend?.[0];
++  const m = legend ? 2 : 1;
++  const years = new Map<number, Day[]>();
++  const nums: number[] = [];
++  for (const row of results.main!.rows) {
++    const day = toDay(row[0] ?? null);
++    if (day === null) continue;
++    const date = new Date(day * 86_400_000);
++    const year = date.getUTCFullYear();
++    const first = new Date(Date.UTC(year, 0, 1));
++    const lead = (first.getUTCDay() + 6) % 7;
++    const index = Math.round((date.getTime() - first.getTime()) / 86_400_000);
++    const v = row[m];
++    const measure = typeof v === 'number' && Number.isFinite(v) ? v : null;
++    if (measure !== null) nums.push(measure);
++    const d: Day = { key: selectionKey(row.slice(0, m)), value: row[0] ?? null, day, date, weekday: (date.getUTCDay() + 6) % 7, week: Math.floor((index + lead) / 7), measure, kind: legend ? env.keyText(legend, row[1] ?? null) : '', tips: row.slice(m + 1) };
++    if (!years.has(year)) years.set(year, []);
++    years.get(year)!.push(d);
++  }
++  const sorted = [...years.entries()].sort((a, b) => b[0] - a[0]).map(([year, days]) => ({ year, days: days.sort((a, b) => a.day - b.day) }));
++  let calm: string | null = null;
++  if (legend) {
++    const all = [...new Set(results.main!.rows.map((r) => r[1] ?? null))].sort(keyComparator(results, 1));
++    calm = env.keyText(legend, results['order:1']?.rows[0]?.[0] ?? all[0] ?? null);
++  }
++  return { years: sorted, domain: robustDomain(nums, diverging), calm };
++}
+diff --git a/src/visuals/common.ts b/src/visuals/common.ts
+index d6443d2..933539c 100644
+--- a/src/visuals/common.ts
++++ b/src/visuals/common.ts
+@@ -31,7 +31,9 @@ export function selectionKey(values: Scalar[]): string {
+   return JSON.stringify(values);
+ }
+ 
+-export const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
++/** Huruf grafik mengikuti `--chart-font` bila situs yang memuat laporan menetapkannya (lihat papan baca). */
++export const FONT_FAMILY =
++  (typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue('--chart-font').trim()) || 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+ 
+ export function baseTextStyle(env: ChartEnv) {
+   return { fontFamily: FONT_FAMILY, fontSize: 12, color: env.tokens.textSecondary };
+diff --git a/src/visuals/linesData.ts b/src/visuals/linesData.ts
+new file mode 100644
+index 0000000..59ee31d
+--- /dev/null
++++ b/src/visuals/linesData.ts
+@@ -0,0 +1,90 @@
++import type { QueryResult } from '../engine/result';
++import type { Scalar } from '../model/filters';
++import type { ChartEnv } from './chartEnv';
++import { selectionKey } from './common';
++import { keyComparator, type VisualQueries } from './query';
++
++export interface Stop {
++  key: string;
++  value: Scalar;
++  label: string;
++  /** Nama tanpa kode di depannya: "KG25 Taman Mutiara" menjadi "Taman Mutiara". */
++  short: string;
++  status: string;
++  above: number | null;
++  below: number | null;
++  normal: number | null;
++}
++
++export interface Line {
++  name: string;
++  stops: Stop[];
++}
++
++const num = (v: Scalar | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
++
++/**
++ * Baris query menjadi jalur dan titiknya. Kolom hasil: titik, jalur (opsional), status (opsional), lalu
++ * ukuran atas, bawah, dan wajar. Status tenang adalah status pertama menurut urutan di model.
++ */
++export function lineRows(queries: Pick<VisualQueries, 'fields'>, results: Record<string, QueryResult>, env: Pick<ChartEnv, 'keyText'>): { lines: Line[]; max: number; calm: string | null } {
++  const { details, group, legend, y, target } = queries.fields;
++  const g = group?.length ? 1 : -1;
++  const l = legend?.length ? (g > 0 ? 2 : 1) : -1;
++  const m = 1 + (g > 0 ? 1 : 0) + (l > 0 ? 1 : 0);
++  const b = y?.length ? m + 1 : -1;
++  const n = target?.length ? m + 1 + (b > 0 ? 1 : 0) : -1;
++  const rows = results.main!.rows;
++  const byName = new Map<string, { raw: Scalar; stops: Stop[] }>();
++  let max = 1;
++  for (const row of rows) {
++    const value = row[0] ?? null;
++    const label = env.keyText(details![0]!, value);
++    const raw = g > 0 ? (row[g] ?? null) : null;
++    const name = g > 0 ? env.keyText(group![0]!, raw) : '';
++    const stop: Stop = {
++      key: selectionKey(row.slice(0, m)),
++      value,
++      label,
++      short: label.replace(/^[A-Z]{1,4}\d{1,3}\s+/, ''),
++      status: l > 0 ? env.keyText(legend![0]!, row[l] ?? null) : '',
++      above: num(row[m]),
++      below: b > 0 ? num(row[b]) : null,
++      normal: n > 0 ? num(row[n]) : null,
++    };
++    max = Math.max(max, stop.above ?? 0, stop.below ?? 0, stop.normal ?? 0);
++    if (!byName.has(name)) byName.set(name, { raw, stops: [] });
++    byName.get(name)!.stops.push(stop);
++  }
++  const sorted = [...byName.entries()].sort((a, c) => (g > 0 ? keyComparator(results, g)(a[1].raw, c[1].raw) : 0));
++  const lines = sorted.map(([name, { stops }]) => ({
++    name,
++    stops: stops.sort((p, q) => (p.label < q.label ? -1 : p.label > q.label ? 1 : 0)),
++  }));
++  let calm: string | null = null;
++  if (l > 0) {
++    const all = [...new Set(rows.map((r) => r[l] ?? null))].sort(keyComparator(results, l));
++    const order = results[`order:${l}`]?.rows[0]?.[0];
++    calm = env.keyText(legend![0]!, order ?? all[0] ?? null);
++  }
++  return { lines, max, calm };
++}
++
++/**
++ * Status yang tidak perlu dilihat: status pertama, dan status yang diawali teks yang sama, mis. "Wajar" dan
++ * "Wajar, keluar tidak dihitung", sehingga masalah yang sudah diketahui tetap terbaca tanpa ikut berteriak.
++ */
++export const isMarked = (status: string, calm: string | null): boolean => calm !== null && !status.startsWith(calm);
++
++/** Titik yang namanya ditulis: yang ditandai lebih dulu, lalu ujung jalur, selama tidak saling menutupi. */
++export function namedStops(stops: Stop[], calm: string | null, step: number): Set<number> {
++  const out = new Set<number>();
++  const room = Math.max(1, Math.ceil(24 / step));
++  const free = (i: number) => ![...out].some((j) => Math.abs(i - j) < room);
++  const marked = stops.map((s, i) => ({ s, i })).filter(({ s }) => isMarked(s.status, calm));
++  marked.sort((a, b) => Math.abs((b.s.above ?? 0) - (b.s.normal ?? 0)) - Math.abs((a.s.above ?? 0) - (a.s.normal ?? 0)));
++  for (const { i } of marked) if (free(i)) out.add(i);
++  for (const i of [0, stops.length - 1]) if (stops.length && free(i)) out.add(i);
++  if (step >= 40) stops.forEach((_, i) => free(i) && out.add(i));
++  return out;
++}
+diff --git a/src/visuals/petaJalur.test.ts b/src/visuals/petaJalur.test.ts
+new file mode 100644
+index 0000000..43c351e
+--- /dev/null
++++ b/src/visuals/petaJalur.test.ts
+@@ -0,0 +1,82 @@
++import { describe, expect, it } from 'vitest';
++import type { QueryResult } from '../engine/result';
++import type { FieldRef, VisualConfig } from '../report/types';
++import { calendarYears, robustDomain } from './calendarData';
++import { isMarked, lineRows, namedStops } from './linesData';
++import { VisualQueryBuilder } from './query';
++
++const col = (column: string): FieldRef => ({ kind: 'column', tableId: 's', column });
++const sum = (column: string): FieldRef => ({ kind: 'aggregate', tableId: 's', column, agg: 'sum' });
++const TABLE = {
++  id: 's',
++  name: 'Stasiun',
++  sqlName: 'tbl_s',
++  rowCount: 0,
++  source: { format: 'csv', fileName: 's.csv' },
++  columns: [
++    ...['Titik', 'Jalur', 'Status'].map((name) => ({ name, sqlType: 'VARCHAR', dataType: 'text' })),
++    ...['Masuk', 'Keluar', 'Wajar'].map((name) => ({ name, sqlType: 'BIGINT', dataType: 'integer' })),
++    { name: 'Hari', sqlType: 'DATE', dataType: 'date' },
++  ],
++};
++const make = (type: VisualConfig['type'], fields: VisualConfig['fields']): VisualConfig => ({ id: 'v', type, layout: { x: 0, y: 0, w: 24, h: 10 }, fields, options: {} });
++const builder = new VisualQueryBuilder({ tables: [TABLE], relationships: [], measures: [] } as never);
++const env = { keyText: (_f: unknown, v: unknown) => String(v ?? '') } as never;
++const result = (rows: unknown[][]) => ({ main: { rows } as unknown as QueryResult });
++
++describe('Peta jalur', () => {
++  const q = builder.build(make('lines', { details: [col('Titik')], group: [col('Jalur')], legend: [col('Status')], values: [sum('Masuk')], y: [sum('Keluar')], target: [sum('Wajar')] }), [], undefined);
++  const { lines, max, calm } = lineRows(
++    q,
++    result([
++      ['B02 Dua', 'Biru', 'Lihat', 50, 0, 40],
++      ['B01 Satu', 'Biru', 'Aman', 30, 31, 30],
++      ['A01 Awal', 'Abu', 'Aman', 90, 80, 85],
++    ]),
++    env,
++  );
++
++  it('menyusun jalur dan titik menurut urutan kode, dengan skala yang sama', () => {
++    expect(lines.map((l) => l.name)).toEqual(['Abu', 'Biru']);
++    expect(lines[1]!.stops.map((s) => s.short)).toEqual(['Satu', 'Dua']);
++    expect(max).toBe(90);
++    expect(calm).toBe('Aman');
++    expect(lines[1]!.stops[1]).toMatchObject({ above: 50, below: 0, normal: 40, status: 'Lihat' });
++  });
++
++  it('selalu menulis nama titik yang ditandai dan tidak menumpuk nama', () => {
++    const stops = lines[1]!.stops;
++    expect([...namedStops(stops, calm, 20)]).toEqual([1]);
++    expect(namedStops(stops, calm, 60).size).toBe(2);
++  });
++
++  it('masalah yang sudah diketahui tidak ditandai', () => {
++    expect(isMarked('Aman, keluar tidak dihitung', 'Aman')).toBe(false);
++    expect(isMarked('Lihat', 'Aman')).toBe(true);
++    expect(isMarked('Lihat', null)).toBe(false);
++  });
++
++  it('tetap berjalan tanpa jalur, status, dan ukuran bawah', () => {
++    const bare = builder.build(make('lines', { details: [col('Titik')], values: [sum('Masuk')] }), [], undefined);
++    const out = lineRows(bare, result([['X', 5]]), env);
++    expect(out.calm).toBeNull();
++    expect(out.lines[0]!.stops[0]).toMatchObject({ above: 5, below: null, normal: null });
++    expect(() => builder.build(make('lines', { details: [col('Titik')] }), [], undefined)).toThrow();
++  });
++});
++
++describe('Kalender', () => {
++  const q = builder.build(make('calendar', { when: [col('Hari')], legend: [col('Status')], values: [sum('Masuk')] }), [], undefined);
++  it('menempatkan hari pada minggu dan hari yang benar', () => {
++    const { years, calm } = calendarYears(q, result([['2026-01-01', 'Biasa', 0.1], ['2026-01-05', 'Libur', -0.4], ['2025-12-31', 'Biasa', 0.2]]), env, true);
++    expect(years.map((y) => y.year)).toEqual([2026, 2025]);
++    expect(years[0]!.days.map((d) => [d.weekday, d.week])).toEqual([[3, 0], [0, 1]]);
++    expect(calm).toBe('Biasa');
++  });
++  it('batas warna simetris dan tahan terhadap satu nilai ekstrem', () => {
++    const d = robustDomain([...Array.from({ length: 98 }, (_, i) => (i - 49) / 490), 9, -0.1], true)!;
++    expect(d.min).toBe(-d.max);
++    expect(d.max).toBeLessThan(1);
++    expect(robustDomain([], true)).toBeNull();
++  });
++});
+diff --git a/src/visuals/query.ts b/src/visuals/query.ts
+index 5cc5f97..cc18fd2 100644
+--- a/src/visuals/query.ts
++++ b/src/visuals/query.ts
+@@ -403,6 +403,22 @@ export class VisualQueryBuilder {
+         plans.main = this.plan(mainKeys, [], filters, { limit: limit + 1 });
+         break;
+       }
++      case 'lines': {
++        need(list('details').length > 0 && list('values').length > 0);
++        mainKeys = [list('details')[0]!, ...list('group').slice(0, 1), ...list('legend').slice(0, 1)];
++        mainMeasures = [list('values')[0]!, ...list('y').slice(0, 1), ...list('target').slice(0, 1)];
++        limit = 2000;
++        plans.main = this.plan(mainKeys, mainMeasures.map((m) => this.compile(m)), filters, { limit: limit + 1 });
++        break;
++      }
++      case 'calendar': {
++        need(list('when').length > 0 && list('values').length > 0);
++        mainKeys = [list('when')[0]!, ...list('legend').slice(0, 1)];
++        mainMeasures = [list('values')[0]!, ...list('tooltips')];
++        limit = 6000;
++        plans.main = this.plan(mainKeys, mainMeasures.map((m) => this.compile(m)), filters, { sort: [{ kind: 'key', index: 0, dir: 'asc' }], limit: limit + 1 });
++        break;
++      }
+       case 'matrix': {
+         const rows = list('rows');
+         const cols = list('columns');
+@@ -529,6 +545,7 @@ export class VisualQueryBuilder {
+     if (['bar', 'column', 'line', 'area', 'scatter', 'heatmap'].includes(visual.type) && mainKeys.length > 1) clientSorted.push(1);
+     if (visual.type === 'pie' && others && (opts.sort === 'axisAsc' || opts.sort === 'axisDesc')) clientSorted.push(0);
+     // Linimasa: urutan grup dan warna legenda mengikuti kolom pengurut.
++    if (visual.type === 'lines' || visual.type === 'calendar') for (let i = 1; i < mainKeys.length; i++) clientSorted.push(i);
+     if (visual.type === 'timeline') for (const [i, k] of mainKeys.entries()) if (k === list('group')[0] || k === list('legend')[0]) clientSorted.push(i);
+     for (const i of clientSorted) {
+       const key = mainKeys[i];
+diff --git a/src/visuals/registry.ts b/src/visuals/registry.ts
+index b9002d4..45ab606 100644
+--- a/src/visuals/registry.ts
++++ b/src/visuals/registry.ts
+@@ -242,6 +242,32 @@ export const VISUALS: Record<VisualType, VisualDef> = {
+     defaultSize: { w: 24, h: 16 },
+     defaultOptions: {},
+   },
++  lines: {
++    type: 'lines',
++    label: 'vt.lines',
++    wells: [
++      { id: 'details', label: 'well.stop', accepts: 'column', max: 1, required: true },
++      { id: 'group', label: 'well.line', accepts: 'column', max: 1 },
++      { id: 'legend', label: 'well.status', accepts: 'column', max: 1 },
++      { id: 'values', label: 'well.above', accepts: 'measure', max: 1, required: true },
++      { id: 'y', label: 'well.below', accepts: 'measure', max: 1 },
++      { id: 'target', label: 'well.normal', accepts: 'measure', max: 1 },
++    ],
++    defaultSize: { w: 24, h: 18 },
++    defaultOptions: {},
++  },
++  calendar: {
++    type: 'calendar',
++    label: 'vt.calendar',
++    wells: [
++      { id: 'when', label: 'well.when', accepts: 'column', max: 1, required: true },
++      { id: 'legend', label: 'well.kind', accepts: 'column', max: 1 },
++      { id: 'values', label: 'well.values', accepts: 'measure', max: 1, required: true },
++      { id: 'tooltips', label: 'well.tooltips', accepts: 'measure' },
++    ],
++    defaultSize: { w: 24, h: 12 },
++    defaultOptions: { colorScale: 'diverging' },
++  },
+   button: {
+     type: 'button',
+     label: 'vt.button',
+@@ -274,6 +300,8 @@ export const VISUAL_ORDER: VisualType[] = [
+   'insight',
+   'timeline',
+   'changes',
++  'lines',
++  'calendar',
+   'text',
+   'slicer',
+   'button',
+diff --git a/src/visuals/theme.ts b/src/visuals/theme.ts
+index 613e81c..f482719 100644
+--- a/src/visuals/theme.ts
++++ b/src/visuals/theme.ts
+@@ -28,9 +28,14 @@ export const PALETTES: Record<PaletteId, { light: string[]; dark: string[] }> =
+     light: ['#1d5fbf', '#0e8f7e', '#9a3f97', '#b8820a', '#3f8fb5', '#5f6f1c', '#7a5bd0', '#9a5a2c'],
+     dark: ['#4f8fe6', '#23a893', '#c06abd', '#c48f1f', '#4fa3c9', '#8a9c37', '#9a80e6', '#c07a48'],
+   },
++  // Satu biru tenang di depan. Merah tidak ada, karena di Peta jalur merah berarti perlu dilihat.
++  jalur: {
++    light: ['#23709c', '#cf7a00', '#7a5bd0', '#12a37a', '#a0562a', '#c2478f', '#6f7f1c', '#4a9cc9'],
++    dark: ['#4a9ccb', '#c98a1a', '#9a80e6', '#23a883', '#c07a48', '#d06ab0', '#93a03a', '#4ab0c0'],
++  },
+ };
+ 
+-export const PALETTE_IDS: PaletteId[] = ['standar', 'laut', 'senja', 'hutan', 'cetak'];
++export const PALETTE_IDS: PaletteId[] = ['standar', 'laut', 'senja', 'hutan', 'cetak', 'jalur'];
+ 
+ /** Token "tinta" grafik: teks tidak pernah memakai warna seri. */
+ export interface ChartTokens {

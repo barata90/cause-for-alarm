@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Cause for Alarm",
+    "description": "Which number needs a call this morning?"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e5ebaa47-e220-568b-869f-cf9806ca3465"
+  }
+}

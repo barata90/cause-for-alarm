@@ -1,0 +1,36 @@
+{
+  "name": "Platform",
+  "dataColors": [
+    "#23709C",
+    "#CF7A00",
+    "#7A5BD0",
+    "#12A37A",
+    "#A0562A",
+    "#C2478F",
+    "#6F7F1C",
+    "#4A9CC9"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#16223C",
+  "tableAccent": "#23709C",
+  "good": "#12A37A",
+  "neutral": "#B9C4CE",
+  "bad": "#D3202F",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI",
+      "color": "#16223C",
+      "fontSize": 12
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "color": "#16223C",
+      "fontSize": 10
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#16223C",
+      "fontSize": 26
+    }
+  }
+}

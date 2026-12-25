@@ -1,0 +1,68 @@
+table Alarms
+	lineageTag: b9259ecd-8ac4-5aac-9766-4cf87642a49c
+
+	measure People = SUM(Alarms[People that day])
+		formatString: "#,0"
+		lineageTag: 08d40c13-8f4d-5511-bab6-b656f34e6d73
+
+	measure Usual = SUM(Alarms[Usual for that day])
+		formatString: "#,0"
+		lineageTag: 16f23a20-72ce-52d7-a095-6b9f2676e0f0
+
+	measure 'Difference to usual' = SUM(Alarms[Difference])
+		formatString: "#,0"
+		lineageTag: 1ccf0ed2-759b-5663-b567-348c5d04de01
+
+	column Day
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: de406fbe-1d62-531a-a148-35d7bb6c7ce4
+		summarizeBy: none
+		sourceColumn: Day
+
+	column Station
+		dataType: string
+		lineageTag: 8e0e2b39-d8ba-595e-aca1-956fb5dd8666
+		summarizeBy: none
+		sourceColumn: Station
+
+	column Line
+		dataType: string
+		lineageTag: 93dec1bf-5d33-56e4-a2a8-cd5c569129f0
+		summarizeBy: none
+		sourceColumn: Line
+
+	column 'What happened'
+		dataType: string
+		lineageTag: f9cf6a5f-f715-571a-85c4-2cbd164a869c
+		summarizeBy: none
+		sourceColumn: What happened
+
+	column 'People that day'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5275797a-b305-580b-8ff9-75a33a230f45
+		summarizeBy: none
+		sourceColumn: People that day
+
+	column 'Usual for that day'
+		dataType: int64
+		formatString: 0
+		lineageTag: 1eeb7daa-d2cf-5210-b073-bc1320d2d0f7
+		summarizeBy: none
+		sourceColumn: Usual for that day
+
+	column Difference
+		dataType: int64
+		formatString: 0
+		lineageTag: 92d52349-90e4-5ca6-bf7b-c3d2c4013643
+		summarizeBy: none
+		sourceColumn: Difference
+
+	partition Alarms = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "alarms.parquet"]))
+				in
+				    Source

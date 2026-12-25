@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Cause for Alarm",
+    "description": "Which number needs a call this morning?"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e61a6052-b5dd-5629-a2a2-3f17f9877ccf"
+  }
+}

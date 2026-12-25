@@ -1,0 +1,25 @@
+table Lines
+	lineageTag: 0621e754-9a8f-55e5-b331-f6581e6b5dd9
+
+	column Line
+		dataType: string
+		lineageTag: 8ee774bd-cc3f-5afe-92a0-83eef690507f
+		summarizeBy: none
+		sourceColumn: Line
+		sortByColumn: 'Line order'
+
+	column 'Line order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d75b3765-6c11-52a2-aea1-98f923411189
+		summarizeBy: none
+		sourceColumn: Line order
+
+	partition Lines = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(DataFolder, [RelativePath = "lines.parquet"]))
+				in
+				    Source

@@ -1,0 +1,9 @@
+{
+  "report": "data/alarm.nusabi.json",
+  "title": "Cause for Alarm",
+  "lang": "en",
+  "home": {
+    "label": "Back to the site",
+    "href": "/"
+  }
+}

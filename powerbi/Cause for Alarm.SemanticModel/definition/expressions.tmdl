@@ -1,0 +1,3 @@
+/// Where the Parquet files are. For a private copy, point this at your own folder.
+expression DataFolder = "https://cause-for-alarm.vercel.app/bi/" meta [IsParameterQuery = true, IsParameterQueryRequired = true, Type = "Text"]
+	lineageTag: 31b2e797-b6a1-5949-9424-5419fe1082d8
