@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from morning.build import requests, story
-from morning.sources import CACHE, DATA
+from morning.build import records, requests, story
+from morning.sources import CACHE, DATA, SQL
 from morning.warehouse import connect
 
 UNTIL = "2026-12-24"
@@ -44,3 +44,13 @@ def test_the_six_mornings_come_out_the_same(con):
 
 def test_the_five_answers_come_out_the_same(con):
     close(json.loads((DATA / "requests.json").read_text()), again(requests(con)))
+
+
+def test_the_order_of_an_answer_is_never_left_to_chance(con):
+    """Two nights brought 19,353 people each. Only a second rule for the order keeps them in place, however the rows lie in the tables."""
+    queries = {p.stem: p.read_text() for p in (SQL / "requests").glob("*.sql")}
+    before = {k: records(con, q) for k, q in queries.items()}
+    for _ in range(12):
+        for table in ("station_days", "service_days", "stations"):
+            con.execute(f"create or replace table {table} as from {table} order by random()")
+        close(before, {k: records(con, q) for k, q in queries.items()})

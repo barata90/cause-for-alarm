@@ -12,4 +12,4 @@ select a.day, a.arrived::int as arrived, d.people_in::int as left_by_train, a.fr
        round(1 - d.people_in / a.arrived, 3) as seems_missing,
        round(1 - d.people_in / (a.arrived - a.from_blind_stations), 3) as really_missing
 from arrivals a join station_days d on d.day = a.day and d.code = 'SP17'
-where a.arrived > 19000 order by a.arrived desc;
+where a.arrived > 19000 order by a.arrived desc, a.day desc;
