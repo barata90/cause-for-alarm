@@ -143,6 +143,16 @@ def test_a_filter_of_the_dashboard_can_be_used_with_the_mouse_alone(tab, base, n
     assert not tab.problems
 
 
+def test_a_card_says_0_when_nothing_is_left(tab, base):
+    """On 16 April 2024 no station of the Ampang line needed a look."""
+    tab.goto(f"{base}/report/")
+    tab.get_by_role("tab", name="Six mornings").click(timeout=60000)
+    tab.locator("[data-visual-id=m_line] [aria-haspopup=listbox]").click(timeout=60000)
+    press(tab, tab.locator("[data-visual-id=m_line] [role=option]", has_text="Ampang"))
+    sync.expect(tab.locator("[data-visual-id=m_look]").locator(".truncate, .line-clamp-2").first).to_have_text("0", timeout=20000)
+    assert not tab.problems
+
+
 def test_the_editor_opens_from_a_link(browser, base):
     page = browser.new_page(viewport={"width": 1500, "height": 950})
     page.goto(f"{base}/report/?edit")

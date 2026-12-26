@@ -14,8 +14,8 @@ table Mornings
 		formatString: "#,0"
 		lineageTag: 8aee7ae7-6cc9-5e71-8cb8-53dd9cd5ab07
 
-	/// Stations far from their own normal.
-	measure 'Stations to look at' = CALCULATE(COUNTROWS(Mornings), Mornings[Status] <> "As usual", Mornings[Status] <> "As usual, exits never counted")
+	/// Stations far from their own normal. Says 0 when there are none.
+	measure 'Stations to look at' = CALCULATE(COUNTROWS(Mornings), Mornings[Status] <> "As usual", Mornings[Status] <> "As usual, exits never counted") + 0
 		formatString: "#,0"
 		lineageTag: 3d265d81-4721-584f-907b-34210a96a201
 
