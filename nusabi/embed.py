@@ -28,6 +28,13 @@ body, .reader { font-family: Overpass, system-ui, sans-serif; }
 .reader [data-testid='visual-card'] .\\@container > :first-child { font-size: 42px; font-weight: 850; }
 .reader table { font-size: 15px; }
 @media (max-width: 760px) { .reader-bar h1::after { display: block; margin: 4px 0 0; } .reader [data-testid='visual-card'] .\\@container > :first-child { font-size: 30px; } }
+/* The list of a filter is taller than its box. While it is open the box does not cut it off, and it lies on top of what stands below.
+   "Clear selection" stands below the button and waits until the list is closed, so nothing moves while a person chooses. */
+[data-testid='visual-slicer']:has([aria-haspopup='listbox'][aria-expanded='true']) { overflow: visible; }
+.react-grid-item:has([aria-haspopup='listbox'][aria-expanded='true']) { z-index: 40; }
+[data-testid='visual-slicer'] input[type='search'] { flex-shrink: 0; }
+[data-testid='visual-slicer'] button:has(+ [aria-haspopup='listbox']) { order: 1; }
+[data-testid='visual-slicer'] button:has(+ [aria-expanded='true']) { display: none; }
 """
 
 
